@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personale Agenda | Dor, Postura e Movimento</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Barra Superior -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-lg font-bold tracking-tight">Personale <span class="text-amber-400 font-normal">| Dor, Postura e Movimento</span></h1>
+        <p class="text-xs text-slate-400">Controle Colaborativo de Agenda • Marcos &amp; Rodrigo</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="statusBadge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700">
+          <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="statusText">Aguardando Supabase</span>
+        </span>
+
+        <button onclick="openModal('appointmentModal')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition">
+          + Horário Fixo
+        </button>
+
+        <button onclick="openModal('blockModal')" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition">
+          + Bloqueio / Exclusivo
+        </button>
+
+        <button onclick="openModal('supabaseModal')" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition">
+          Supabase
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Barra de Filtros e Resumo -->
+  <section class="bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <label for="instructorFilter" class="text-xs font-semibold text-slate-600">Instrutor:</label>
+        <select id="instructorFilter" onchange="renderGrid()" class="text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+          <option value="ALL">Todos (Marcos e Rodrigo)</option>
+          <option value="Marcos">Marcos</option>
+          <option value="Rodrigo">Rodrigo</option>
+        </select>
+
+        <label for="capacityLimit" class="text-xs font-semibold text-slate-600 ml-2">Alerta lotação:</label>
+        <select id="capacityLimit" onchange="renderGrid()" class="text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+          <option value="3" selected>3 alunos / instrutor</option>
+          <option value="4">4 alunos (com reposição)</option>
+        </select>
+      </div>
+
+      <div class="flex items-center gap-4 text-xs text-slate-600">
+        <span>Total carregado: <strong id="totalCount" class="text-slate-900">0</strong></span>
+        <span>Bloqueios: <strong id="blockCount" class="text-rose-600">0</strong></span>
+        <span>Exceções: <strong id="exceptionCount" class="text-amber-600">0</strong></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Alerta de Diagnóstico (para leitura clara de erros) -->
+  <div id="diagnosticBanner" class="hidden max-w-7xl mx-auto w-full px-4 pt-3">
+    <div class="bg-rose-50 border border-rose-300 text-rose-800 px-4 py-3 rounded-lg text-xs flex items-start justify-between gap-3">
+      <div>
+        <strong class="block font-semibold">Diagnóstico de Conexão / Banco:</strong>
+        <span id="diagnosticMessage"></span>
+      </div>
+      <button onclick="hideDiagnostic()" class="text-rose-600 font-bold hover:underline">Fechar</button>
+    </div>
+  </div>
+
+  <!-- Grade Semanal -->
+  <main class="max-w-7xl mx-auto w-full px-4 py-4 flex-1">
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+      <table class="w-full border-collapse min-w-[900px]">
+        <thead>
+          <tr class="bg-slate-800 text-white text-xs uppercase tracking-wider">
+            <th class="p-3 text-left w-20 border-r border-slate-700">Hora</th>
+            <th class="p-3 text-left border-r border-slate-700">Segunda</th>
+            <th class="p-3 text-left border-r border-slate-700">Terça</th>
+            <th class="p-3 text-left border-r border-slate-700">Quarta</th>
+            <th class="p-3 text-left border-r border-slate-700">Quinta</th>
+            <th class="p-3 text-left">Sexta</th>
+          </tr>
+        </thead>
+        <tbody id="scheduleBody" class="divide-y divide-slate-200 text-xs">
+          <!-- Preenchido via JavaScript -->
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- Modal Configuração Supabase -->
+  <div id="supabaseModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-md w-full p-5 shadow-xl">
+      <h2 class="text-base font-bold text-slate-900 mb-1">Conectar ao Supabase</h2>
+      <p class="text-xs text-slate-500 mb-4">As credenciais ficam salvas localmente neste navegador.</p>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Project URL</label>
+          <input id="sbUrl" type="url" placeholder="https://seu-projeto.supabase.co" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Chave Pública (anon / publishable)</label>
+          <input id="sbKey" type="text" placeholder="sb_publishable_... ou eyJ..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+      </div>
+
+      <div class="mt-5 flex justify-end gap-2">
+        <button onclick="closeModal('supabaseModal')" class="px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Cancelar</button>
+        <button onclick="saveSupabaseConfig()" class="px-4 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg">Conectar e Sincronizar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Novo Horário Fixo -->
+  <div id="appointmentModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-md w-full p-5 shadow-xl">
+      <h2 class="text-base font-bold text-slate-900 mb-3">Adicionar Horário Fixo</h2>
+
+      <form onsubmit="handleCreateAppointment(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nome do Aluno</label>
+          <input id="appClient" type="text" required placeholder="Ex.: Maria Silva" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Instrutor</label>
+            <select id="appInstructor" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+              <option value="Marcos">Marcos</option>
+              <option value="Rodrigo">Rodrigo</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Modalidade</label>
+            <select id="appService" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+              <option value="Musculação Terapêutica">Musculação Terapêutica</option>
+              <option value="Terapia Miofascial Sistêmica">Terapia Miofascial Sistêmica</option>
+              <option value="Posturologia Integrada">Posturologia Integrada</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Dia da Semana</label>
+            <select id="appDay" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+              <option value="1">Segunda-feira</option>
+              <option value="2">Terça-feira</option>
+              <option value="3">Quarta-feira</option>
+              <option value="4">Quinta-feira</option>
+              <option value="5">Sexta-feira</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Horário</label>
+            <select id="appTime" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></select>
+          </div>
+        </div>
+
+        <div class="mt-5 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('appointmentModal')" class="px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Cancelar</button>
+          <button type="submit" class="px-4 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg">Salvar na Agenda</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Novo Bloqueio / Exclusivo -->
+  <div id="blockModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-md w-full p-5 shadow-xl">
+      <h2 class="text-base font-bold text-slate-900 mb-3">Registrar Bloqueio ou Exclusividade</h2>
+
+      <form onsubmit="handleCreateBlock(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Motivo / Descrição</label>
+          <input id="blockReason" type="text" required placeholder="Ex.: Avaliação Postural (Exclusivo)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Instrutor</label>
+            <select id="blockInstructor" class="w-full border border-slate-300 rounded-lg px-2 py-2 text-sm">
+              <option value="Marcos">Marcos</option>
+              <option value="Rodrigo">Rodrigo</option>
+              <option value="Ambos">Ambos</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Dia</label>
+            <select id="blockDay" class="w-full border border-slate-300 rounded-lg px-2 py-2 text-sm">
+              <option value="1">Segunda</option>
+              <option value="2">Terça</option>
+              <option value="3">Quarta</option>
+              <option value="4">Quinta</option>
+              <option value="5">Sexta</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Horário</label>
+            <select id="blockTime" class="w-full border border-slate-300 rounded-lg px-2 py-2 text-sm"></select>
+          </div>
+        </div>
+
+        <div class="mt-5 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('blockModal')" class="px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Cancelar</button>
+          <button type="submit" class="px-4 py-2 text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white rounded-lg">Salvar Bloqueio</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Estado central da aplicação
+    let supabaseClient = null;
+    let state = {
+      appointments: [],
+      exceptions: [],
+      blocks: []
+    };
+
+    const DAYS = [1, 2, 3, 4, 5];
+    const HOURS = Array.from({ length: 16 }, (_, i) => {
+      const h = String(i + 6).padStart(2, '0');
+      return `${h}:00`;
+    });
+
+    // Normaliza dia da semana vindo do banco (aceita número 1..5 ou texto)
+    function normalizeDay(val) {
+      if (val === null || val === undefined) return null;
+      const str = String(val).trim().toLowerCase();
+      if (['1', 'seg', 'segunda', 'segunda-feira', 'mon', 'monday'].includes(str)) return 1;
+      if (['2', 'ter', 'terça', 'terca', 'terça-feira', 'tue', 'tuesday'].includes(str)) return 2;
+      if (['3', 'qua', 'quarta', 'quarta-feira', 'wed', 'wednesday'].includes(str)) return 3;
+      if (['4', 'qui', 'quinta', 'quinta-feira', 'thu', 'thursday'].includes(str)) return 4;
+      if (['5', 'sex', 'sexta', 'sexta-feira', 'fri', 'friday'].includes(str)) return 5;
+      return Number(val) || null;
+    }
+
+    // Normaliza horário ("08:00:00" -> "08:00")
+    function normalizeTime(val) {
+      if (!val) return '';
+      return String(val).trim().slice(0, 5);
+    }
+
+    function populateTimeSelects() {
+      ['appTime', 'blockTime'].forEach(id => {
+        const el = document.getElementById(id);
+        el.innerHTML = HOURS.map(h => `<option value="${h}">${h}</option>`).join('');
+      });
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function showDiagnostic(msg) {
+      document.getElementById('diagnosticMessage').textContent = msg;
+      document.getElementById('diagnosticBanner').classList.remove('hidden');
+    }
+
+    function hideDiagnostic() {
+      document.getElementById('diagnosticBanner').classList.add('hidden');
+    }
+
+    function setStatus(mode, text) {
+      const dot = document.getElementById('statusDot');
+      const label = document.getElementById('statusText');
+      label.textContent = text;
+      dot.className = 'w-2 h-2 rounded-full ' + (
+        mode === 'live' ? 'bg-emerald-400 animate-pulse' :
+        mode === 'error' ? 'bg-rose-500' : 'bg-amber-400'
+      );
+    }
+
+    function saveSupabaseConfig() {
+      const url = document.getElementById('sbUrl').value.trim();
+      const key = document.getElementById('sbKey').value.trim();
+      if (!url || !key) {
+        alert('Preencha a Project URL e a Chave Pública.');
+        return;
+      }
+      localStorage.setItem('personale_sb_url', url);
+      localStorage.setItem('personale_sb_key', key);
+      closeModal('supabaseModal');
+      initSupabase(url, key);
+    }
+
+    async function initSupabase(url, key) {
+      try {
+        hideDiagnostic();
+        setStatus('wait', 'Conectando...');
+        supabaseClient = window.supabase.createClient(url, key);
+        await loadAllData();
+        subscribeRealtime();
+        setStatus('live', 'Ao vivo • Tempo real ativo');
+      } catch (err) {
+        setStatus('error', 'Erro na conexão');
+        showDiagnostic(err.message || 'Falha ao inicializar cliente Supabase.');
+      }
+    }
+
+    async function loadAllData() {
+      if (!supabaseClient) return;
+
+      const [resApp, resExc, resBlk] = await Promise.all([
+        supabaseClient.from('appointments').select('*'),
+        supabaseClient.from('schedule_exceptions').select('*'),
+        supabaseClient.from('schedule_blocks').select('*')
+      ]);
+
+      if (resApp.error) throw new Error(`Tabela appointments: ${resApp.error.message}`);
+      if (resExc.error) throw new Error(`Tabela schedule_exceptions: ${resExc.error.message}`);
+      if (resBlk.error) throw new Error(`Tabela schedule_blocks: ${resBlk.error.message}`);
+
+      state.appointments = resApp.data || [];
+      state.exceptions = resExc.data || [];
+      state.blocks = resBlk.data || [];
+
+      document.getElementById('totalCount').textContent = state.appointments.length;
+      document.getElementById('blockCount').textContent = state.blocks.length;
+      document.getElementById('exceptionCount').textContent = state.exceptions.length;
+
+      renderGrid();
+    }
+
+    function subscribeRealtime() {
+      if (!supabaseClient) return;
+      supabaseClient
+        .channel('personale-agenda-live')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'appointments' }, () => loadAllData())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'schedule_exceptions' }, () => loadAllData())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'schedule_blocks' }, () => loadAllData())
+        .subscribe();
+    }
+
+    async function handleCreateAppointment(event) {
+      event.preventDefault();
+      if (!supabaseClient) {
+        alert('Conecte o Supabase primeiro clicando no botão Supabase no topo.');
+        return;
+      }
+
+      const client_name = document.getElementById('appClient').value.trim();
+      const instructor = document.getElementById('appInstructor').value;
+      const service_type = document.getElementById('appService').value;
+      const day_of_week = Number(document.getElementById('appDay').value);
+      const start_time = document.getElementById('appTime').value;
+
+      // Checagem de bloqueio ou exclusividade
+      const hasBlock = state.blocks.some(b => {
+        const bDay = normalizeDay(b.day_of_week ?? b.weekday ?? b.day);
+        const bTime = normalizeTime(b.start_time ?? b.slot_time ?? b.time);
+        const bInst = (b.instructor || b.professional || 'Ambos');
+        return bDay === day_of_week && bTime === start_time && (bInst === instructor || bInst === 'Ambos');
+      });
+
+      if (hasBlock) {
+        const proceed = confirm('Atenção: este horário possui um bloqueio ou atendimento exclusivo registrado. Deseja salvar mesmo assim?');
+        if (!proceed) return;
+      }
+
+      const { error } = await supabaseClient.from('appointments').insert([{
+        client_name,
+        instructor,
+        service_type,
+        day_of_week,
+        start_time
+      }]);
+
+      if (error) {
+        showDiagnostic(`Erro ao inserir em appointments: ${error.message}. Verifique se os nomes das colunas da tabela correspondem.`);
+        return;
+      }
+
+      document.getElementById('appClient').value = '';
+      closeModal('appointmentModal');
+      await loadAllData();
+    }
+
+    async function handleCreateBlock(event) {
+      event.preventDefault();
+      if (!supabaseClient) {
+        alert('Conecte o Supabase primeiro.');
+        return;
+      }
+
+      const reason = document.getElementById('blockReason').value.trim();
+      const instructor = document.getElementById('blockInstructor').value;
+      const day_of_week = Number(document.getElementById('blockDay').value);
+      const start_time = document.getElementById('blockTime').value;
+
+      const { error } = await supabaseClient.from('schedule_blocks').insert([{
+        reason,
+        instructor,
+        day_of_week,
+        start_time
+      }]);
+
+      if (error) {
+        showDiagnostic(`Erro ao inserir em schedule_blocks: ${error.message}. Verifique as colunas da tabela.`);
+        return;
+      }
+
+      document.getElementById('blockReason').value = '';
+      closeModal('blockModal');
+      await loadAllData();
+    }
+
+    async function deleteAppointment(id) {
+      if (!supabaseClient || !id) return;
+      if (!confirm('Remover este agendamento?')) return;
+      const { error } = await supabaseClient.from('appointments').delete().eq('id', id);
+      if (error) showDiagnostic(`Erro ao remover: ${error.message}`);
+      else await loadAllData();
+    }
+
+    function renderGrid() {
+      const body = document.getElementById('scheduleBody');
+      const filter = document.getElementById('instructorFilter').value;
+      const limit = Number(document.getElementById('capacityLimit').value);
+
+      body.innerHTML = HOURS.map(hour => {
+        const cells = DAYS.map(day => {
+          // Filtra bloqueios do slot
+          const slotBlocks = state.blocks.filter(b => {
+            const bDay = normalizeDay(b.day_of_week ?? b.weekday ?? b.day);
+            const bTime = normalizeTime(b.start_time ?? b.slot_time ?? b.time);
+            const bInst = b.instructor || b.professional || 'Ambos';
+            const matchInst = filter === 'ALL' || bInst === filter || bInst === 'Ambos';
+            return bDay === day && bTime === hour && matchInst;
+          });
+
+          // Filtra agendamentos do slot
+          const slotApps = state.appointments.filter(a => {
+            const aDay = normalizeDay(a.day_of_week ?? a.weekday ?? a.day);
+            const aTime = normalizeTime(a.start_time ?? a.slot_time ?? a.time);
+            const aInst = a.instructor || a.professional || '';
+            const matchInst = filter === 'ALL' || aInst === filter;
+            return aDay === day && aTime === hour && matchInst;
+          });
+
+          // Contagem por instrutor para alerta de capacidade
+          const countMarcos = slotApps.filter(a => (a.instructor || a.professional) === 'Marcos').length;
+          const countRodrigo = slotApps.filter(a => (a.instructor || a.professional) === 'Rodrigo').length;
+          const overLimit = countMarcos > limit || countRodrigo > limit;
+
+          const blocksHtml = slotBlocks.map(b => `
+            <div class="bg-rose-100 border border-rose-300 text-rose-900 rounded px-2 py-1 mb-1">
+              <div class="font-bold text-[11px]">BLOQUEIO • ${b.instructor || 'Geral'}</div>
+              <div class="text-[11px]">${b.reason || b.description || 'Horário reservado'}</div>
+            </div>
+          `).join('');
+
+          const appsHtml = slotApps.map(a => {
+            const inst = a.instructor || a.professional || 'Instrutor';
+            const name = a.client_name || a.student_name || a.name || 'Aluno';
+            const badgeColor = inst === 'Marcos'
+              ? 'bg-sky-100 text-sky-800 border-sky-200'
+              : 'bg-amber-100 text-amber-900 border-amber-200';
+
+            return `
+              <div class="flex items-center justify-between gap-1 border rounded px-2 py-1 mb-1 ${badgeColor}">
+                <div class="truncate">
+                  <span class="font-bold">[${inst[0] || '?'}]</span>
+                  <span>${name}</span>
+                </div>
+                ${a.id ? `<button onclick="deleteAppointment('${a.id}')" title="Remover" class="text-[10px] opacity-60 hover:opacity-100 font-bold px-1">×</button>` : ''}
+              </div>
+            `;
+          }).join('');
+
+          const capacityAlert = overLimit
+            ? `<div class="text-[10px] font-bold text-rose-600 mt-1">⚠ Acima do limite (${limit}/instrutor)</div>`
+            : '';
+
+          return `
+            <td class="p-2 align-top border-r border-slate-200 last:border-r-0 min-w-[160px] ${slotBlocks.length ? 'bg-rose-50/40' : ''}">
+              ${blocksHtml}
+              ${appsHtml}
+              ${capacityAlert}
+            </td>
+          `;
+        }).join('');
+
+        return `
+          <tr class="hover:bg-slate-50/70">
+            <td class="p-2.5 font-bold text-slate-700 bg-slate-50 border-r border-slate-200 align-top">${hour}</td>
+            ${cells}
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Inicialização automática ao abrir a página
+    window.addEventListener('DOMContentLoaded', () => {
+      populateTimeSelects();
+      renderGrid();
+
+      const savedUrl = localStorage.getItem('personale_sb_url') || '';
+      const savedKey = localStorage.getItem('personale_sb_key') || '';
+      if (savedUrl) document.getElementById('sbUrl').value = savedUrl;
+      if (savedKey) document.getElementById('sbKey').value = savedKey;
+
+      if (savedUrl && savedKey) {
+        initSupabase(savedUrl, savedKey);
+      }
+    });
+  </script>
+</body>
+</html>
