@@ -23,25 +23,25 @@
           <span id="statusText">Aguardando Supabase</span>
         </span>
 
-        <button onclick="openModal('appointmentModal')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition">
+        <button type="button" onclick="openModal('appointmentModal')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition cursor-pointer">
           + Horário Fixo
         </button>
 
-        <button onclick="openModal('blockModal')" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition">
+        <button type="button" onclick="openModal('blockModal')" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition cursor-pointer">
           + Bloqueio / Exclusivo
         </button>
 
-        <button onclick="openModal('supabaseModal')" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition">
+        <button type="button" onclick="openModal('supabaseModal')" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition cursor-pointer">
           Supabase
         </button>
       </div>
     </div>
   </header>
 
-  <!-- Barra de Filtros e Resumo -->
+  <!-- Barra de Filtros, Legenda e Resumo -->
   <section class="bg-white border-b border-slate-200">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-wrap items-center gap-3">
         <label for="instructorFilter" class="text-xs font-semibold text-slate-600">Instrutor:</label>
         <select id="instructorFilter" onchange="renderGrid()" class="text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
           <option value="ALL">Todos (Marcos e Rodrigo)</option>
@@ -49,11 +49,21 @@
           <option value="Rodrigo">Rodrigo</option>
         </select>
 
-        <label for="capacityLimit" class="text-xs font-semibold text-slate-600 ml-2">Alerta lotação:</label>
+        <label for="capacityLimit" class="text-xs font-semibold text-slate-600">Alerta lotação:</label>
         <select id="capacityLimit" onchange="renderGrid()" class="text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
           <option value="3" selected>3 alunos / instrutor</option>
           <option value="4">4 alunos (com reposição)</option>
         </select>
+
+        <!-- Legenda visual clara -->
+        <div class="flex items-center gap-2 text-xs pl-1">
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-100 text-sky-900 border border-sky-300 font-semibold">
+            [M] Marcos
+          </span>
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 text-amber-950 border border-amber-300 font-semibold">
+            [R] Rodrigo
+          </span>
+        </div>
       </div>
 
       <div class="flex items-center gap-4 text-xs text-slate-600">
@@ -64,21 +74,21 @@
     </div>
   </section>
 
-  <!-- Alerta de Diagnóstico (para leitura clara de erros) -->
+  <!-- Alerta de Diagnóstico -->
   <div id="diagnosticBanner" class="hidden max-w-7xl mx-auto w-full px-4 pt-3">
     <div class="bg-rose-50 border border-rose-300 text-rose-800 px-4 py-3 rounded-lg text-xs flex items-start justify-between gap-3">
       <div>
         <strong class="block font-semibold">Diagnóstico de Conexão / Banco:</strong>
         <span id="diagnosticMessage"></span>
       </div>
-      <button onclick="hideDiagnostic()" class="text-rose-600 font-bold hover:underline">Fechar</button>
+      <button type="button" onclick="hideDiagnostic()" class="text-rose-600 font-bold hover:underline">Fechar</button>
     </div>
   </div>
 
   <!-- Grade Semanal -->
   <main class="max-w-7xl mx-auto w-full px-4 py-4 flex-1">
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
-      <table class="w-full border-collapse min-w-[900px]">
+      <table class="w-full border-collapse min-w-[920px]">
         <thead>
           <tr class="bg-slate-800 text-white text-xs uppercase tracking-wider">
             <th class="p-3 text-left w-20 border-r border-slate-700">Hora</th>
@@ -114,8 +124,8 @@
       </div>
 
       <div class="mt-5 flex justify-end gap-2">
-        <button onclick="closeModal('supabaseModal')" class="px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Cancelar</button>
-        <button onclick="saveSupabaseConfig()" class="px-4 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg">Conectar e Sincronizar</button>
+        <button type="button" onclick="closeModal('supabaseModal')" class="px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Cancelar</button>
+        <button type="button" onclick="saveSupabaseConfig()" class="px-4 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg">Conectar e Sincronizar</button>
       </div>
     </div>
   </div>
@@ -133,7 +143,7 @@
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Instrutor</label>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Professor / Instrutor</label>
             <select id="appInstructor" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
               <option value="Marcos">Marcos</option>
               <option value="Rodrigo">Rodrigo</option>
@@ -142,6 +152,7 @@
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Modalidade</label>
             <select id="appService" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+              <option value="Musculação">Musculação</option>
               <option value="Musculação Terapêutica">Musculação Terapêutica</option>
               <option value="Terapia Miofascial Sistêmica">Terapia Miofascial Sistêmica</option>
               <option value="Posturologia Integrada">Posturologia Integrada</option>
@@ -153,11 +164,11 @@
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Dia da Semana</label>
             <select id="appDay" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
-              <option value="1">Segunda-feira</option>
-              <option value="2">Terça-feira</option>
-              <option value="3">Quarta-feira</option>
-              <option value="4">Quinta-feira</option>
-              <option value="5">Sexta-feira</option>
+              <option value="1">Segunda (1)</option>
+              <option value="2">Terça (2)</option>
+              <option value="3">Quarta (3)</option>
+              <option value="4">Quinta (4)</option>
+              <option value="5">Sexta (5)</option>
             </select>
           </div>
           <div>
@@ -168,7 +179,7 @@
 
         <div class="mt-5 flex justify-end gap-2">
           <button type="button" onclick="closeModal('appointmentModal')" class="px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Cancelar</button>
-          <button type="submit" class="px-4 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg">Salvar na Agenda</button>
+          <button type="submit" id="saveAppBtn" class="px-4 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg">Salvar na Agenda</button>
         </div>
       </form>
     </div>
@@ -187,7 +198,7 @@
 
         <div class="grid grid-cols-3 gap-2">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Instrutor</label>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Professor</label>
             <select id="blockInstructor" class="w-full border border-slate-300 rounded-lg px-2 py-2 text-sm">
               <option value="Marcos">Marcos</option>
               <option value="Rodrigo">Rodrigo</option>
@@ -219,7 +230,6 @@
   </div>
 
   <script>
-    // Estado central da aplicação
     let supabaseClient = null;
     let state = {
       appointments: [],
@@ -228,12 +238,26 @@
     };
 
     const DAYS = [1, 2, 3, 4, 5];
-    const HOURS = Array.from({ length: 16 }, (_, i) => {
-      const h = String(i + 6).padStart(2, '0');
-      return `${h}:00`;
-    });
 
-    // Normaliza dia da semana vindo do banco (aceita número 1..5 ou texto)
+    // Faixas de 06:00 às 21:00 de 30 em 30 minutos para cobrir horários cheios e :30
+    const SLOTS = (() => {
+      const list = [];
+      for (let h = 6; h <= 21; h++) {
+        const hh = String(h).padStart(2, '0');
+        list.push(`${hh}:00`);
+        if (h < 21) list.push(`${hh}:30`);
+      }
+      return list;
+    })();
+
+    function normalizeInstructor(val) {
+      const raw = String(val || '').trim();
+      const lower = raw.toLowerCase();
+      if (lower.startsWith('marcos') || lower === 'm') return 'Marcos';
+      if (lower.startsWith('rodrigo') || lower === 'r') return 'Rodrigo';
+      return raw || 'Sem instrutor';
+    }
+
     function normalizeDay(val) {
       if (val === null || val === undefined) return null;
       const str = String(val).trim().toLowerCase();
@@ -242,31 +266,39 @@
       if (['3', 'qua', 'quarta', 'quarta-feira', 'wed', 'wednesday'].includes(str)) return 3;
       if (['4', 'qui', 'quinta', 'quinta-feira', 'thu', 'thursday'].includes(str)) return 4;
       if (['5', 'sex', 'sexta', 'sexta-feira', 'fri', 'friday'].includes(str)) return 5;
-      return Number(val) || null;
+      const num = Number(val);
+      return Number.isFinite(num) ? num : null;
     }
 
-    // Normaliza horário ("08:00:00" -> "08:00")
     function normalizeTime(val) {
       if (!val) return '';
-      return String(val).trim().slice(0, 5);
+      const clean = String(val).trim();
+      const match = clean.match(/^(\d{1,2}):(\d{2})/);
+      if (!match) return clean.slice(0, 5);
+      return `${String(match[1]).padStart(2, '0')}:${match[2]}`;
     }
 
     function populateTimeSelects() {
       ['appTime', 'blockTime'].forEach(id => {
         const el = document.getElementById(id);
-        el.innerHTML = HOURS.map(h => `<option value="${h}">${h}</option>`).join('');
+        if (el) {
+          el.innerHTML = SLOTS.map(h => `<option value="${h}">${h}</option>`).join('');
+        }
       });
     }
 
     function openModal(id) {
-      document.getElementById(id).classList.remove('hidden');
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
     }
 
     function closeModal(id) {
-      document.getElementById(id).classList.add('hidden');
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
     }
 
     function showDiagnostic(msg) {
+      console.error('[Personale Agenda]', msg);
       document.getElementById('diagnosticMessage').textContent = msg;
       document.getElementById('diagnosticBanner').classList.remove('hidden');
     }
@@ -302,6 +334,9 @@
       try {
         hideDiagnostic();
         setStatus('wait', 'Conectando...');
+        if (!window.supabase || !window.supabase.createClient) {
+          throw new Error('Biblioteca do Supabase não carregou no navegador.');
+        }
         supabaseClient = window.supabase.createClient(url, key);
         await loadAllData();
         subscribeRealtime();
@@ -348,23 +383,29 @@
 
     async function handleCreateAppointment(event) {
       event.preventDefault();
+      hideDiagnostic();
+
       if (!supabaseClient) {
-        alert('Conecte o Supabase primeiro clicando no botão Supabase no topo.');
+        showDiagnostic('Conecte o Supabase primeiro clicando no botão Supabase no topo.');
         return;
       }
 
-      const client_name = document.getElementById('appClient').value.trim();
-      const instructor = document.getElementById('appInstructor').value;
+      const student_name = document.getElementById('appClient').value.trim();
+      const professor = normalizeInstructor(document.getElementById('appInstructor').value);
       const service_type = document.getElementById('appService').value;
       const day_of_week = Number(document.getElementById('appDay').value);
-      const start_time = document.getElementById('appTime').value;
+      const start_time = normalizeTime(document.getElementById('appTime').value);
 
-      // Checagem de bloqueio ou exclusividade
+      if (!student_name) {
+        showDiagnostic('Informe o nome do aluno antes de salvar.');
+        return;
+      }
+
       const hasBlock = state.blocks.some(b => {
         const bDay = normalizeDay(b.day_of_week ?? b.weekday ?? b.day);
         const bTime = normalizeTime(b.start_time ?? b.slot_time ?? b.time);
-        const bInst = (b.instructor || b.professional || 'Ambos');
-        return bDay === day_of_week && bTime === start_time && (bInst === instructor || bInst === 'Ambos');
+        const bInst = normalizeInstructor(b.professor || b.instructor || b.professional || 'Ambos');
+        return bDay === day_of_week && bTime === start_time && (bInst === professor || bInst === 'Ambos');
       });
 
       if (hasBlock) {
@@ -372,16 +413,19 @@
         if (!proceed) return;
       }
 
-      const { error } = await supabaseClient.from('appointments').insert([{
-        client_name,
-        instructor,
+      const payload = {
+        student_name,
+        professor,
         service_type,
         day_of_week,
-        start_time
-      }]);
+        start_time,
+        is_recurring: true
+      };
+
+      const { error } = await supabaseClient.from('appointments').insert([payload]);
 
       if (error) {
-        showDiagnostic(`Erro ao inserir em appointments: ${error.message}. Verifique se os nomes das colunas da tabela correspondem.`);
+        showDiagnostic(`Falha ao salvar horário fixo em appointments: ${error.message} (${error.details || error.hint || 'verifique colunas/RLS'})`);
         return;
       }
 
@@ -392,25 +436,27 @@
 
     async function handleCreateBlock(event) {
       event.preventDefault();
+      hideDiagnostic();
+
       if (!supabaseClient) {
-        alert('Conecte o Supabase primeiro.');
+        showDiagnostic('Conecte o Supabase primeiro clicando no botão Supabase no topo.');
         return;
       }
 
       const reason = document.getElementById('blockReason').value.trim();
-      const instructor = document.getElementById('blockInstructor').value;
+      const professor = normalizeInstructor(document.getElementById('blockInstructor').value);
       const day_of_week = Number(document.getElementById('blockDay').value);
-      const start_time = document.getElementById('blockTime').value;
+      const start_time = normalizeTime(document.getElementById('blockTime').value);
 
       const { error } = await supabaseClient.from('schedule_blocks').insert([{
         reason,
-        instructor,
+        professor,
         day_of_week,
         start_time
       }]);
 
       if (error) {
-        showDiagnostic(`Erro ao inserir em schedule_blocks: ${error.message}. Verifique as colunas da tabela.`);
+        showDiagnostic(`Falha ao salvar bloqueio em schedule_blocks: ${error.message}`);
         return;
       }
 
@@ -423,7 +469,7 @@
       if (!supabaseClient || !id) return;
       if (!confirm('Remover este agendamento?')) return;
       const { error } = await supabaseClient.from('appointments').delete().eq('id', id);
-      if (error) showDiagnostic(`Erro ao remover: ${error.message}`);
+      if (error) showDiagnostic(`Erro ao remover agendamento: ${error.message}`);
       else await loadAllData();
     }
 
@@ -432,52 +478,72 @@
       const filter = document.getElementById('instructorFilter').value;
       const limit = Number(document.getElementById('capacityLimit').value);
 
-      body.innerHTML = HOURS.map(hour => {
+      // Mostra slots que têm algum registro ou bloqueio, além dos horários cheios de 06h às 21h
+      const activeTimes = new Set(SLOTS.filter(t => t.endsWith(':00')));
+      state.appointments.forEach(a => {
+        const t = normalizeTime(a.start_time ?? a.slot_time ?? a.time);
+        if (t) activeTimes.add(t);
+      });
+      state.blocks.forEach(b => {
+        const t = normalizeTime(b.start_time ?? b.slot_time ?? b.time);
+        if (t) activeTimes.add(t);
+      });
+
+      const orderedTimes = Array.from(activeTimes).sort();
+
+      body.innerHTML = orderedTimes.map(hour => {
         const cells = DAYS.map(day => {
-          // Filtra bloqueios do slot
           const slotBlocks = state.blocks.filter(b => {
             const bDay = normalizeDay(b.day_of_week ?? b.weekday ?? b.day);
             const bTime = normalizeTime(b.start_time ?? b.slot_time ?? b.time);
-            const bInst = b.instructor || b.professional || 'Ambos';
+            const bInst = normalizeInstructor(b.professor || b.instructor || b.professional || 'Ambos');
             const matchInst = filter === 'ALL' || bInst === filter || bInst === 'Ambos';
             return bDay === day && bTime === hour && matchInst;
           });
 
-          // Filtra agendamentos do slot
           const slotApps = state.appointments.filter(a => {
             const aDay = normalizeDay(a.day_of_week ?? a.weekday ?? a.day);
             const aTime = normalizeTime(a.start_time ?? a.slot_time ?? a.time);
-            const aInst = a.instructor || a.professional || '';
+            const aInst = normalizeInstructor(a.professor || a.instructor || a.professional || '');
             const matchInst = filter === 'ALL' || aInst === filter;
             return aDay === day && aTime === hour && matchInst;
           });
 
-          // Contagem por instrutor para alerta de capacidade
-          const countMarcos = slotApps.filter(a => (a.instructor || a.professional) === 'Marcos').length;
-          const countRodrigo = slotApps.filter(a => (a.instructor || a.professional) === 'Rodrigo').length;
+          const countMarcos = slotApps.filter(a => normalizeInstructor(a.professor || a.instructor || a.professional) === 'Marcos').length;
+          const countRodrigo = slotApps.filter(a => normalizeInstructor(a.professor || a.instructor || a.professional) === 'Rodrigo').length;
           const overLimit = countMarcos > limit || countRodrigo > limit;
 
-          const blocksHtml = slotBlocks.map(b => `
-            <div class="bg-rose-100 border border-rose-300 text-rose-900 rounded px-2 py-1 mb-1">
-              <div class="font-bold text-[11px]">BLOQUEIO • ${b.instructor || 'Geral'}</div>
-              <div class="text-[11px]">${b.reason || b.description || 'Horário reservado'}</div>
-            </div>
-          `).join('');
+          const blocksHtml = slotBlocks.map(b => {
+            const bInst = normalizeInstructor(b.professor || b.instructor || b.professional || 'Geral');
+            return `
+              <div class="bg-rose-100 border border-rose-300 text-rose-900 rounded px-2 py-1 mb-1">
+                <div class="font-bold text-[11px]">BLOQUEIO • ${bInst}</div>
+                <div class="text-[11px]">${b.reason || b.description || 'Horário reservado'}</div>
+              </div>
+            `;
+          }).join('');
 
           const appsHtml = slotApps.map(a => {
-            const inst = a.instructor || a.professional || 'Instrutor';
-            const name = a.client_name || a.student_name || a.name || 'Aluno';
-            const badgeColor = inst === 'Marcos'
-              ? 'bg-sky-100 text-sky-800 border-sky-200'
-              : 'bg-amber-100 text-amber-900 border-amber-200';
+            const inst = normalizeInstructor(a.professor || a.instructor || a.professional || '');
+            const name = a.student_name || a.client_name || a.name || 'Aluno';
+
+            let cardStyle = 'bg-slate-100 text-slate-800 border-slate-300';
+            let tag = '[I]';
+            if (inst === 'Marcos') {
+              cardStyle = 'bg-sky-100 text-sky-950 border-sky-300';
+              tag = '[M]';
+            } else if (inst === 'Rodrigo') {
+              cardStyle = 'bg-amber-100 text-amber-950 border-amber-300';
+              tag = '[R]';
+            }
 
             return `
-              <div class="flex items-center justify-between gap-1 border rounded px-2 py-1 mb-1 ${badgeColor}">
+              <div class="flex items-center justify-between gap-1 border rounded px-2 py-1 mb-1 ${cardStyle}">
                 <div class="truncate">
-                  <span class="font-bold">[${inst[0] || '?'}]</span>
+                  <span class="font-bold">${tag}</span>
                   <span>${name}</span>
                 </div>
-                ${a.id ? `<button onclick="deleteAppointment('${a.id}')" title="Remover" class="text-[10px] opacity-60 hover:opacity-100 font-bold px-1">×</button>` : ''}
+                ${a.id ? `<button type="button" onclick="deleteAppointment('${a.id}')" title="Remover" class="text-[10px] opacity-60 hover:opacity-100 font-bold px-1 cursor-pointer">×</button>` : ''}
               </div>
             `;
           }).join('');
@@ -487,7 +553,7 @@
             : '';
 
           return `
-            <td class="p-2 align-top border-r border-slate-200 last:border-r-0 min-w-[160px] ${slotBlocks.length ? 'bg-rose-50/40' : ''}">
+            <td class="p-2 align-top border-r border-slate-200 last:border-r-0 min-w-[165px] ${slotBlocks.length ? 'bg-rose-50/40' : ''}">
               ${blocksHtml}
               ${appsHtml}
               ${capacityAlert}
@@ -504,7 +570,6 @@
       }).join('');
     }
 
-    // Inicialização automática ao abrir a página
     window.addEventListener('DOMContentLoaded', () => {
       populateTimeSelects();
       renderGrid();
