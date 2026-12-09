@@ -50,7 +50,6 @@
   <header class="brand-header text-white shadow-lg sticky top-0 z-30 border-b border-white/10">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <!-- Emblema SVG inspirado no fluxo orgânico e na paleta do logo -->
         <div class="w-11 h-11 rounded-2xl bg-white/10 backdrop-blur-sm border border-fuchsia-300/30 flex items-center justify-center shrink-0 shadow-inner">
           <svg viewBox="0 0 64 64" class="w-8 h-8" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <defs>
@@ -82,7 +81,7 @@
           <span id="statusText">Aguardando Supabase</span>
         </span>
 
-        <button type="button" onclick="openModal('appointmentModal')" class="brand-btn-primary text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer shadow-sm">
+        <button type="button" onclick="openNewAppointmentModal()" class="brand-btn-primary text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer shadow-sm">
           + Horário Fixo
         </button>
 
@@ -128,6 +127,9 @@
           </span>
           <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-fuchsia-50/70 text-[#5C1856] border border-dashed border-[#B43893]/50 font-medium">
             Manipulação (Vago)
+          </span>
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 border border-slate-300 font-medium line-through">
+            Não vem
           </span>
         </div>
       </div>
@@ -243,13 +245,17 @@
     </div>
   </div>
 
-  <!-- Modal Novo Horário Fixo -->
+  <!-- Modal Criar / Editar Horário -->
   <div id="appointmentModal" class="hidden fixed inset-0 bg-[#120918]/65 backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-fuchsia-950/15">
-      <h2 class="text-base font-bold text-[#0F233C] mb-1">Adicionar Horário / Atendimento</h2>
+      <div class="flex items-center justify-between mb-1">
+        <h2 id="appointmentModalTitle" class="text-base font-bold text-[#0F233C]">Adicionar Horário / Atendimento</h2>
+        <button type="button" onclick="closeModal('appointmentModal')" class="text-slate-400 hover:text-slate-700 font-bold text-sm px-1.5 cursor-pointer">✕</button>
+      </div>
       <p id="slotContextHint" class="hidden text-xs font-medium text-[#5C1856] bg-fuchsia-50 border border-fuchsia-200 rounded-lg px-2.5 py-1.5 mb-3"></p>
 
-      <form onsubmit="handleCreateAppointment(event)" class="space-y-3">
+      <form onsubmit="handleSaveAppointment(event)" class="space-y-3">
+        <input type="hidden" id="appEditId" value="" />
         <input type="hidden" id="appIsIndividualSlot" value="0" />
 
         <div>
@@ -293,9 +299,23 @@
           </div>
         </div>
 
-        <div class="mt-5 flex justify-end gap-2">
-          <button type="button" onclick="closeModal('appointmentModal')" class="px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer">Cancelar</button>
-          <button type="submit" id="saveAppBtn" class="px-4 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg cursor-pointer">Salvar na Agenda</button>
+        <!-- Seleção de Presença / Falta Avisada -->
+        <div class="bg-[#FAF7FD] border border-fuchsia-950/15 rounded-xl p-3">
+          <label for="appStatus" class="block text-xs font-bold text-[#4B1246] mb-1">Status neste horário</label>
+          <select id="appStatus" class="w-full border border-fuchsia-950/20 rounded-lg px-3 py-2 text-sm bg-white font-medium text-[#0F233C]">
+            <option value="confirmado">Confirmado (Normal)</option>
+            <option value="nao_vem">Não vem (Aviso de ausência — nome tachado)</option>
+          </select>
+        </div>
+
+        <div class="mt-5 flex items-center justify-between gap-2">
+          <button type="button" id="deleteAppModalBtn" onclick="handleDeleteFromEditModal()" class="hidden px-3 py-2 text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg cursor-pointer">
+            Excluir Horário
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeModal('appointmentModal')" class="px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer">Cancelar</button>
+            <button type="submit" id="saveAppBtn" class="px-4 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg cursor-pointer">Salvar na Agenda</button>
+          </div>
         </div>
       </form>
     </div>
@@ -347,6 +367,12 @@
 
   <script>
     let supabaseClient = null;
+    let realtimeChannel = null;
+    let syncTimer = null;
+    let isFetchingData = false;
+    let pendingFetch = false;
+    let lastDataSignature = '';
+
     let state = {
       appointments: [],
       exceptions: [],
@@ -396,6 +422,11 @@
       return `${String(match[1]).padStart(2, '0')}:${match[2]}`;
     }
 
+    function isAbsentStatus(val) {
+      const norm = String(val || '').trim().toLowerCase();
+      return norm === 'nao_vem' || norm === 'não vem' || norm === 'absent';
+    }
+
     function populateTimeSelects() {
       ['appTime', 'blockTime', 'slotTime'].forEach(id => {
         const el = document.getElementById(id);
@@ -406,16 +437,63 @@
     }
 
     function resetAppointmentModalContext() {
+      document.getElementById('appEditId').value = '';
       document.getElementById('appIsIndividualSlot').value = '0';
+      document.getElementById('appClient').value = '';
+      document.getElementById('appInstructor').value = 'Marcos';
+      document.getElementById('appService').value = 'Musculação Terapêutica';
+      document.getElementById('appDay').value = '1';
+      document.getElementById('appTime').value = SLOTS[0] || '06:00';
+      document.getElementById('appStatus').value = 'confirmado';
+
+      document.getElementById('appointmentModalTitle').textContent = 'Adicionar Horário / Atendimento';
+      document.getElementById('saveAppBtn').textContent = 'Salvar na Agenda';
+      document.getElementById('deleteAppModalBtn').classList.add('hidden');
+
       const hint = document.getElementById('slotContextHint');
       hint.textContent = '';
       hint.classList.add('hidden');
     }
 
+    function openNewAppointmentModal() {
+      resetAppointmentModalContext();
+      openModal('appointmentModal');
+      document.getElementById('appClient').focus();
+    }
+
+    function openEditAppointmentModal(id) {
+      const app = state.appointments.find(a => String(a.id) === String(id));
+      if (!app) return;
+
+      resetAppointmentModalContext();
+
+      const inst = normalizeInstructor(app.professor || app.instructor || app.professional);
+      const day = normalizeDay(app.day_of_week ?? app.weekday ?? app.day) || 1;
+      const time = normalizeTime(app.start_time ?? app.slot_time ?? app.time) || '06:00';
+      const name = app.student_name || app.client_name || app.name || '';
+      const service = app.service_type || 'Musculação Terapêutica';
+      const status = isAbsentStatus(app.status) ? 'nao_vem' : 'confirmado';
+
+      document.getElementById('appEditId').value = String(app.id);
+      document.getElementById('appClient').value = name;
+      document.getElementById('appInstructor').value = inst;
+      document.getElementById('appService').value = service;
+      document.getElementById('appDay').value = String(day);
+      document.getElementById('appTime').value = time;
+      document.getElementById('appStatus').value = status;
+
+      document.getElementById('appointmentModalTitle').textContent = 'Editar Horário Agendado';
+      document.getElementById('saveAppBtn').textContent = 'Salvar Alterações';
+      document.getElementById('deleteAppModalBtn').classList.remove('hidden');
+
+      const hint = document.getElementById('slotContextHint');
+      hint.textContent = `Editando: ${name} • ${DAY_NAMES[day] || day} às ${time}`;
+      hint.classList.remove('hidden');
+
+      openModal('appointmentModal');
+    }
+
     function openModal(id) {
-      if (id === 'appointmentModal' && !document.getElementById('appIsIndividualSlot').value) {
-        resetAppointmentModalContext();
-      }
       const el = document.getElementById(id);
       if (el) el.classList.remove('hidden');
     }
@@ -429,6 +507,7 @@
     }
 
     function openIndividualBooking(day, hour, instructor) {
+      resetAppointmentModalContext();
       document.getElementById('appDay').value = String(day);
       document.getElementById('appTime').value = hour;
       document.getElementById('appInstructor').value = instructor;
@@ -439,7 +518,7 @@
       hint.textContent = `Manipulação • ${DAY_NAMES[day]} às ${hour} • ${instructor} (máx. 1 paciente)`;
       hint.classList.remove('hidden');
 
-      document.getElementById('appointmentModal').classList.remove('hidden');
+      openModal('appointmentModal');
       document.getElementById('appClient').focus();
     }
 
@@ -484,53 +563,97 @@
           throw new Error('Biblioteca do Supabase não carregou no navegador.');
         }
         supabaseClient = window.supabase.createClient(url, key);
-        await loadAllData();
+        await loadAllData(true);
         subscribeRealtime();
-        setStatus('live', 'Ao vivo • Tempo real ativo');
+        startAutoSyncLoop();
       } catch (err) {
         setStatus('error', 'Erro na conexão');
         showDiagnostic(err.message || 'Falha ao inicializar cliente Supabase.');
       }
     }
 
-    async function loadAllData() {
+    async function loadAllData(forceRender = false) {
       if (!supabaseClient) return;
+      if (isFetchingData) {
+        pendingFetch = true;
+        return;
+      }
 
-      const [resApp, resExc, resBlk, resSlots] = await Promise.all([
-        supabaseClient.from('appointments').select('*'),
-        supabaseClient.from('schedule_exceptions').select('*'),
-        supabaseClient.from('schedule_blocks').select('*'),
-        supabaseClient.from('special_slots').select('*')
-      ]);
+      isFetchingData = true;
+      try {
+        const [resApp, resExc, resBlk, resSlots] = await Promise.all([
+          supabaseClient.from('appointments').select('*'),
+          supabaseClient.from('schedule_exceptions').select('*'),
+          supabaseClient.from('schedule_blocks').select('*'),
+          supabaseClient.from('special_slots').select('*')
+        ]);
 
-      if (resApp.error) throw new Error(`Tabela appointments: ${resApp.error.message}`);
-      if (resExc.error) throw new Error(`Tabela schedule_exceptions: ${resExc.error.message}`);
-      if (resBlk.error) throw new Error(`Tabela schedule_blocks: ${resBlk.error.message}`);
-      if (resSlots.error) throw new Error(`Tabela special_slots: ${resSlots.error.message}`);
+        if (resApp.error) throw new Error(`Tabela appointments: ${resApp.error.message}`);
+        if (resExc.error) throw new Error(`Tabela schedule_exceptions: ${resExc.error.message}`);
+        if (resBlk.error) throw new Error(`Tabela schedule_blocks: ${resBlk.error.message}`);
+        if (resSlots.error) throw new Error(`Tabela special_slots: ${resSlots.error.message}`);
 
-      state.appointments = resApp.data || [];
-      state.exceptions = resExc.data || [];
-      state.blocks = resBlk.data || [];
-      state.specialSlots = resSlots.data || [];
+        const nextData = {
+          appointments: resApp.data || [],
+          exceptions: resExc.data || [],
+          blocks: resBlk.data || [],
+          specialSlots: resSlots.data || []
+        };
 
-      document.getElementById('totalCount').textContent = state.appointments.length;
-      document.getElementById('slotCount').textContent = state.specialSlots.length;
-      document.getElementById('blockCount').textContent = state.blocks.length;
-      document.getElementById('exceptionCount').textContent = state.exceptions.length;
+        const signature = JSON.stringify(nextData);
+        const hasChanged = signature !== lastDataSignature;
 
-      renderGrid();
-      renderSpecialSlotsManager();
+        if (hasChanged || forceRender) {
+          lastDataSignature = signature;
+          state = nextData;
+
+          document.getElementById('totalCount').textContent = state.appointments.length;
+          document.getElementById('slotCount').textContent = state.specialSlots.length;
+          document.getElementById('blockCount').textContent = state.blocks.length;
+          document.getElementById('exceptionCount').textContent = state.exceptions.length;
+
+          renderGrid();
+          renderSpecialSlotsManager();
+        }
+      } finally {
+        isFetchingData = false;
+        if (pendingFetch) {
+          pendingFetch = false;
+          await loadAllData(false);
+        }
+      }
     }
 
     function subscribeRealtime() {
       if (!supabaseClient) return;
-      supabaseClient
-        .channel('personale-agenda-live')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'appointments' }, () => loadAllData())
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'schedule_exceptions' }, () => loadAllData())
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'schedule_blocks' }, () => loadAllData())
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'special_slots' }, () => loadAllData())
-        .subscribe();
+
+      if (realtimeChannel) {
+        supabaseClient.removeChannel(realtimeChannel);
+        realtimeChannel = null;
+      }
+
+      realtimeChannel = supabaseClient
+        .channel('personale-agenda-live-' + Date.now())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'appointments' }, () => loadAllData(false))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'schedule_exceptions' }, () => loadAllData(false))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'schedule_blocks' }, () => loadAllData(false))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'special_slots' }, () => loadAllData(false))
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            setStatus('live', 'Auto-sync ativo');
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            setStatus('wait', 'Auto-sync (10s)');
+          }
+        });
+    }
+
+    function startAutoSyncLoop() {
+      if (syncTimer) clearInterval(syncTimer);
+      syncTimer = setInterval(() => {
+        if (supabaseClient && !document.hidden) {
+          loadAllData(false).catch(() => {});
+        }
+      }, 10000);
     }
 
     function openSlotsManager() {
@@ -629,7 +752,7 @@
         return;
       }
 
-      await loadAllData();
+      await loadAllData(true);
     }
 
     async function swapSpecialSlotInstructor(id, currentInst) {
@@ -641,7 +764,7 @@
         .eq('id', id);
 
       if (error) showDiagnostic(`Erro ao trocar instrutor do slot: ${error.message}`);
-      else await loadAllData();
+      else await loadAllData(true);
     }
 
     async function deleteSpecialSlot(id) {
@@ -649,10 +772,10 @@
       if (!confirm('Remover este horário reservado de Manipulação?')) return;
       const { error } = await supabaseClient.from('special_slots').delete().eq('id', id);
       if (error) showDiagnostic(`Erro ao remover slot de Manipulação: ${error.message}`);
-      else await loadAllData();
+      else await loadAllData(true);
     }
 
-    async function handleCreateAppointment(event) {
+    async function handleSaveAppointment(event) {
       event.preventDefault();
       hideDiagnostic();
 
@@ -661,11 +784,13 @@
         return;
       }
 
+      const editId = document.getElementById('appEditId').value.trim();
       const student_name = document.getElementById('appClient').value.trim();
       const professor = normalizeInstructor(document.getElementById('appInstructor').value);
       const service_type = document.getElementById('appService').value;
       const day_of_week = Number(document.getElementById('appDay').value);
       const start_time = normalizeTime(document.getElementById('appTime').value);
+      const status = document.getElementById('appStatus').value || 'confirmado';
       const isIndividual = document.getElementById('appIsIndividualSlot').value === '1';
 
       if (!student_name) {
@@ -674,6 +799,7 @@
       }
 
       const existingInSlot = state.appointments.filter(a =>
+        String(a.id) !== editId &&
         normalizeDay(a.day_of_week ?? a.weekday ?? a.day) === day_of_week &&
         normalizeTime(a.start_time ?? a.slot_time ?? a.time) === start_time &&
         normalizeInstructor(a.professor || a.instructor || a.professional) === professor
@@ -687,7 +813,7 @@
 
       if ((isIndividual || matchingSpecialSlot) && existingInSlot.length >= 1) {
         const proceed = confirm(
-          `Este horário de Manipulação (${DAY_NAMES[day_of_week]} às ${start_time} com ${professor}) já possui 1 paciente agendado (${existingInSlot[0].student_name || 'Paciente'}). Deseja mesmo adicionar outro paciente neste horário?`
+          `Este horário de Manipulação (${DAY_NAMES[day_of_week]} às ${start_time} com ${professor}) já possui 1 paciente agendado (${existingInSlot[0].student_name || 'Paciente'}). Deseja mesmo manter outro paciente neste horário?`
         );
         if (!proceed) return;
       }
@@ -710,19 +836,29 @@
         service_type,
         day_of_week,
         start_time,
+        status,
         is_recurring: true
       };
 
-      const { error } = await supabaseClient.from('appointments').insert([payload]);
+      const query = editId
+        ? supabaseClient.from('appointments').update(payload).eq('id', editId)
+        : supabaseClient.from('appointments').insert([payload]);
+
+      const { error } = await query;
 
       if (error) {
-        showDiagnostic(`Falha ao salvar horário fixo em appointments: ${error.message} (${error.details || error.hint || 'verifique colunas/RLS'})`);
+        showDiagnostic(`Falha ao salvar horário em appointments: ${error.message} (${error.details || error.hint || 'verifique se a coluna status foi criada no Supabase'})`);
         return;
       }
 
-      document.getElementById('appClient').value = '';
       closeModal('appointmentModal');
-      await loadAllData();
+      await loadAllData(true);
+    }
+
+    async function handleDeleteFromEditModal() {
+      const editId = document.getElementById('appEditId').value.trim();
+      if (!editId) return;
+      await deleteAppointment(editId, true);
     }
 
     async function handleCreateBlock(event) {
@@ -753,15 +889,19 @@
 
       document.getElementById('blockReason').value = '';
       closeModal('blockModal');
-      await loadAllData();
+      await loadAllData(true);
     }
 
-    async function deleteAppointment(id) {
+    async function deleteAppointment(id, fromModal = false) {
       if (!supabaseClient || !id) return;
       if (!confirm('Remover este agendamento?')) return;
       const { error } = await supabaseClient.from('appointments').delete().eq('id', id);
-      if (error) showDiagnostic(`Erro ao remover agendamento: ${error.message}`);
-      else await loadAllData();
+      if (error) {
+        showDiagnostic(`Erro ao remover agendamento: ${error.message}`);
+      } else {
+        if (fromModal) closeModal('appointmentModal');
+        await loadAllData(true);
+      }
     }
 
     function renderGrid() {
@@ -811,8 +951,12 @@
             return sDay === day && sTime === hour && matchInst;
           });
 
-          const countMarcos = slotApps.filter(a => normalizeInstructor(a.professor || a.instructor || a.professional) === 'Marcos').length;
-          const countRodrigo = slotApps.filter(a => normalizeInstructor(a.professor || a.instructor || a.professional) === 'Rodrigo').length;
+          const countMarcos = slotApps.filter(a =>
+            normalizeInstructor(a.professor || a.instructor || a.professional) === 'Marcos' && !isAbsentStatus(a.status)
+          ).length;
+          const countRodrigo = slotApps.filter(a =>
+            normalizeInstructor(a.professor || a.instructor || a.professional) === 'Rodrigo' && !isAbsentStatus(a.status)
+          ).length;
           const overLimit = countMarcos > limit || countRodrigo > limit;
 
           const blocksHtml = slotBlocks.map(b => {
@@ -856,6 +1000,7 @@
             const name = a.student_name || a.client_name || a.name || 'Aluno';
             const aDay = normalizeDay(a.day_of_week ?? a.weekday ?? a.day);
             const aTime = normalizeTime(a.start_time ?? a.slot_time ?? a.time);
+            const isAbsent = isAbsentStatus(a.status);
 
             const isManipSlotOccupied = state.specialSlots.some(s =>
               normalizeDay(s.day_of_week) === aDay &&
@@ -877,14 +1022,18 @@
               tag = '[R]';
             }
 
+            const absentCardClass = isAbsent ? 'opacity-65' : '';
+            const nameClass = isAbsent ? 'line-through decoration-2' : '';
+
             return `
-              <div class="flex items-center justify-between gap-1 border rounded-lg px-2 py-1 mb-1 ${cardStyle}">
+              <div onclick="openEditAppointmentModal('${a.id}')" title="Clique para editar horário ou marcar 'Não vem'" class="flex items-center justify-between gap-1 border rounded-lg px-2 py-1 mb-1 cursor-pointer hover:brightness-95 transition ${cardStyle} ${absentCardClass}">
                 <div class="truncate">
                   <span class="font-bold">${tag}</span>
-                  <span>${name}</span>
+                  <span class="${nameClass}">${name}</span>
                   ${isManipSlotOccupied ? `<span class="text-[10px] opacity-80">• Manip.</span>` : ''}
+                  ${isAbsent ? `<span class="text-[10px] font-semibold italic opacity-85"> (Não vem)</span>` : ''}
                 </div>
-                ${a.id ? `<button type="button" onclick="deleteAppointment('${a.id}')" title="Remover" class="text-[10px] opacity-60 hover:opacity-100 font-bold px-1 cursor-pointer">×</button>` : ''}
+                ${a.id ? `<button type="button" onclick="event.stopPropagation(); deleteAppointment('${a.id}')" title="Remover" class="text-[10px] opacity-60 hover:opacity-100 font-bold px-1 cursor-pointer">×</button>` : ''}
               </div>
             `;
           }).join('');
@@ -911,6 +1060,18 @@
         `;
       }).join('');
     }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && supabaseClient) {
+        loadAllData(false).catch(() => {});
+      }
+    });
+
+    window.addEventListener('focus', () => {
+      if (supabaseClient) {
+        loadAllData(false).catch(() => {});
+      }
+    });
 
     window.addEventListener('DOMContentLoaded', () => {
       populateTimeSelects();
