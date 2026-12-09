@@ -4,38 +4,97 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Personale Agenda | Dor, Postura e Movimento</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-</head>
-<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+  <style>
+    :root {
+      --plum-dark: #4B1246;
+      --plum-main: #76206E;
+      --orchid-accent: #C949A6;
+      --navy-deep: #0F233C;
+      --surface-bg: #F6F3F9;
+    }
 
-  <!-- Barra Superior -->
-  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(circle at top right, rgba(201, 73, 166, 0.08), transparent 36%),
+        radial-gradient(circle at top left, rgba(118, 32, 110, 0.09), transparent 40%),
+        var(--surface-bg);
+      color: var(--navy-deep);
+    }
+
+    .brand-header {
+      background: linear-gradient(120deg, #121833 0%, #3E103B 55%, #6A1B64 100%);
+    }
+
+    .brand-card-shadow {
+      box-shadow: 0 10px 30px -12px rgba(75, 18, 70, 0.14), 0 2px 6px -1px rgba(15, 35, 60, 0.06);
+    }
+
+    .brand-btn-primary {
+      background: linear-gradient(135deg, #76206E 0%, #B43893 100%);
+    }
+
+    .brand-btn-primary:hover {
+      background: linear-gradient(135deg, #62195B 0%, #9E2D80 100%);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Barra Superior Temática -->
+  <header class="brand-header text-white shadow-lg sticky top-0 z-30 border-b border-white/10">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h1 class="text-lg font-bold tracking-tight">Personale <span class="text-amber-400 font-normal">| Dor, Postura e Movimento</span></h1>
-        <p class="text-xs text-slate-400">Controle Colaborativo de Agenda • Marcos &amp; Rodrigo</p>
+      <div class="flex items-center gap-3">
+        <!-- Emblema SVG inspirado no fluxo orgânico e na paleta do logo -->
+        <div class="w-11 h-11 rounded-2xl bg-white/10 backdrop-blur-sm border border-fuchsia-300/30 flex items-center justify-center shrink-0 shadow-inner">
+          <svg viewBox="0 0 64 64" class="w-8 h-8" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="personaleFlow" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#F39CE0" />
+                <stop offset="55%" stop-color="#C949A6" />
+                <stop offset="100%" stop-color="#76206E" />
+              </linearGradient>
+            </defs>
+            <circle cx="32" cy="32" r="28" fill="url(#personaleFlow)" />
+            <path d="M44 10C30 10 22 19 25 29C27 35 35 36 35 43C35 50 26 55 16 54C28 59 46 54 52 40C56 29 52 16 44 10Z" fill="#FFFFFF" fill-opacity="0.92" />
+            <circle cx="38" cy="18" r="4.5" fill="#FFFFFF" />
+            <circle cx="25" cy="37" r="4" fill="#6A1B64" />
+          </svg>
+        </div>
+
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-extrabold tracking-tight text-white">Personale</h1>
+            <span class="text-xs sm:text-sm font-medium text-fuchsia-200">| Dor, Postura e Movimento</span>
+          </div>
+          <p class="text-[11px] text-fuchsia-100/75 tracking-wide">Agenda Colaborativa do Estúdio • Marcos &amp; Rodrigo</p>
+        </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <span id="statusBadge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700">
-          <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <span id="statusBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-black/25 text-fuchsia-100 border border-white/15">
+          <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-300"></span>
           <span id="statusText">Aguardando Supabase</span>
         </span>
 
-        <button type="button" onclick="openModal('appointmentModal')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition cursor-pointer">
+        <button type="button" onclick="openModal('appointmentModal')" class="brand-btn-primary text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer shadow-sm">
           + Horário Fixo
         </button>
 
-        <button type="button" onclick="openSlotsManager()" class="bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition cursor-pointer">
+        <button type="button" onclick="openSlotsManager()" class="bg-fuchsia-950/70 hover:bg-fuchsia-900/90 text-fuchsia-100 border border-fuchsia-300/30 text-xs font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer">
           Manipulação / Slots
         </button>
 
-        <button type="button" onclick="openModal('blockModal')" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition cursor-pointer">
+        <button type="button" onclick="openModal('blockModal')" class="bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer">
           + Bloqueio / Exclusivo
         </button>
 
-        <button type="button" onclick="openModal('supabaseModal')" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3 py-2 rounded-lg transition cursor-pointer">
+        <button type="button" onclick="openModal('supabaseModal')" class="bg-white/12 hover:bg-white/20 text-white border border-white/20 text-xs font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer">
           Supabase
         </button>
       </div>
@@ -43,48 +102,48 @@
   </header>
 
   <!-- Barra de Filtros, Legenda e Resumo -->
-  <section class="bg-white border-b border-slate-200">
+  <section class="bg-white/95 backdrop-blur-sm border-b border-fuchsia-950/10">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-3">
-        <label for="instructorFilter" class="text-xs font-semibold text-slate-600">Instrutor:</label>
-        <select id="instructorFilter" onchange="renderGrid()" class="text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+        <label for="instructorFilter" class="text-xs font-bold text-[#4B1246]">Instrutor:</label>
+        <select id="instructorFilter" onchange="renderGrid()" class="text-sm border border-fuchsia-950/20 rounded-xl px-3 py-1.5 bg-white text-[#0F233C] font-medium focus:outline-none focus:ring-2 focus:ring-[#76206E]/30">
           <option value="ALL">Todos (Marcos e Rodrigo)</option>
           <option value="Marcos">Marcos</option>
           <option value="Rodrigo">Rodrigo</option>
         </select>
 
-        <label for="capacityLimit" class="text-xs font-semibold text-slate-600">Alerta lotação:</label>
-        <select id="capacityLimit" onchange="renderGrid()" class="text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+        <label for="capacityLimit" class="text-xs font-bold text-[#4B1246]">Alerta lotação:</label>
+        <select id="capacityLimit" onchange="renderGrid()" class="text-sm border border-fuchsia-950/20 rounded-xl px-3 py-1.5 bg-white text-[#0F233C] font-medium focus:outline-none focus:ring-2 focus:ring-[#76206E]/30">
           <option value="3" selected>3 alunos / instrutor</option>
           <option value="4">4 alunos (com reposição)</option>
         </select>
 
         <!-- Legenda visual clara -->
         <div class="flex flex-wrap items-center gap-2 text-xs pl-1">
-          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-100 text-emerald-950 border border-emerald-400 font-semibold">
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-950 border border-emerald-400 font-semibold">
             [M] Marcos (Verde)
           </span>
-          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 text-amber-950 border border-amber-400 font-semibold">
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-950 border border-amber-400 font-semibold">
             [R] Rodrigo (Amarelo)
           </span>
-          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-50 text-slate-700 border border-dashed border-slate-400">
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-fuchsia-50/70 text-[#5C1856] border border-dashed border-[#B43893]/50 font-medium">
             Manipulação (Vago)
           </span>
         </div>
       </div>
 
-      <div class="flex items-center gap-4 text-xs text-slate-600">
-        <span>Total carregado: <strong id="totalCount" class="text-slate-900">0</strong></span>
-        <span>Manipulação: <strong id="slotCount" class="text-teal-700">0</strong></span>
+      <div class="flex flex-wrap items-center gap-4 text-xs text-slate-600 bg-[#F8F4FC] px-3.5 py-1.5 rounded-xl border border-fuchsia-950/10">
+        <span>Total carregado: <strong id="totalCount" class="text-[#0F233C]">0</strong></span>
+        <span>Manipulação: <strong id="slotCount" class="text-[#76206E]">0</strong></span>
         <span>Bloqueios: <strong id="blockCount" class="text-rose-600">0</strong></span>
-        <span>Exceções: <strong id="exceptionCount" class="text-amber-600">0</strong></span>
+        <span>Exceções: <strong id="exceptionCount" class="text-amber-700">0</strong></span>
       </div>
     </div>
   </section>
 
   <!-- Alerta de Diagnóstico -->
   <div id="diagnosticBanner" class="hidden max-w-7xl mx-auto w-full px-4 pt-3">
-    <div class="bg-rose-50 border border-rose-300 text-rose-800 px-4 py-3 rounded-lg text-xs flex items-start justify-between gap-3">
+    <div class="bg-rose-50 border border-rose-300 text-rose-800 px-4 py-3 rounded-xl text-xs flex items-start justify-between gap-3">
       <div>
         <strong class="block font-semibold">Diagnóstico de Conexão / Banco:</strong>
         <span id="diagnosticMessage"></span>
@@ -95,19 +154,19 @@
 
   <!-- Grade Semanal -->
   <main class="max-w-7xl mx-auto w-full px-4 py-4 flex-1">
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+    <div class="bg-white rounded-2xl brand-card-shadow border border-fuchsia-950/10 overflow-x-auto">
       <table class="w-full border-collapse min-w-[920px]">
         <thead>
-          <tr class="bg-slate-800 text-white text-xs uppercase tracking-wider">
-            <th class="p-3 text-left w-20 border-r border-slate-700">Hora</th>
-            <th class="p-3 text-left border-r border-slate-700">Segunda</th>
-            <th class="p-3 text-left border-r border-slate-700">Terça</th>
-            <th class="p-3 text-left border-r border-slate-700">Quarta</th>
-            <th class="p-3 text-left border-r border-slate-700">Quinta</th>
-            <th class="p-3 text-left">Sexta</th>
+          <tr class="bg-[#161533] text-white text-xs uppercase tracking-wider">
+            <th class="p-3.5 text-left w-20 border-r border-white/10 text-fuchsia-200">Hora</th>
+            <th class="p-3.5 text-left border-r border-white/10">Segunda</th>
+            <th class="p-3.5 text-left border-r border-white/10">Terça</th>
+            <th class="p-3.5 text-left border-r border-white/10">Quarta</th>
+            <th class="p-3.5 text-left border-r border-white/10">Quinta</th>
+            <th class="p-3.5 text-left">Sexta</th>
           </tr>
         </thead>
-        <tbody id="scheduleBody" class="divide-y divide-slate-200 text-xs">
+        <tbody id="scheduleBody" class="divide-y divide-fuchsia-950/10 text-xs">
           <!-- Preenchido via JavaScript -->
         </tbody>
       </table>
@@ -115,17 +174,17 @@
   </main>
 
   <!-- Modal Gerenciador de Slots de Manipulação -->
-  <div id="slotsModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl max-w-2xl w-full p-5 shadow-xl max-h-[90vh] flex flex-col">
+  <div id="slotsModal" class="hidden fixed inset-0 bg-[#120918]/65 backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-2xl border border-fuchsia-950/15 max-h-[90vh] flex flex-col">
       <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-3">
         <div>
-          <h2 class="text-base font-bold text-slate-900">Horários Reservados • Manipulação (1 paciente por slot)</h2>
+          <h2 class="text-base font-bold text-[#0F233C]">Horários Reservados • Manipulação (1 paciente por slot)</h2>
           <p class="text-xs text-slate-500">Verde = Marcos • Amarelo = Rodrigo • Quando vago aparece "Manipulação"; quando ocupado aparece apenas o paciente</p>
         </div>
-        <button type="button" onclick="closeModal('slotsModal')" class="text-slate-500 hover:text-slate-800 font-bold text-sm px-2">✕</button>
+        <button type="button" onclick="closeModal('slotsModal')" class="text-slate-500 hover:text-slate-800 font-bold text-sm px-2 cursor-pointer">✕</button>
       </div>
 
-      <form onsubmit="handleAddSpecialSlot(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-lg border border-slate-200 mb-4">
+      <form onsubmit="handleAddSpecialSlot(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2 bg-[#FAF7FD] p-3 rounded-xl border border-fuchsia-950/10 mb-4">
         <div>
           <label class="block text-[11px] font-semibold text-slate-700 mb-1">Dia</label>
           <select id="slotDay" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white">
@@ -148,7 +207,7 @@
           </select>
         </div>
         <div class="flex items-end">
-          <button type="submit" class="w-full bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold px-3 py-2 rounded-lg cursor-pointer">
+          <button type="submit" class="w-full brand-btn-primary text-white text-xs font-semibold px-3 py-2 rounded-lg cursor-pointer">
             + Adicionar Slot
           </button>
         </div>
@@ -161,9 +220,9 @@
   </div>
 
   <!-- Modal Configuração Supabase -->
-  <div id="supabaseModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl max-w-md w-full p-5 shadow-xl">
-      <h2 class="text-base font-bold text-slate-900 mb-1">Conectar ao Supabase</h2>
+  <div id="supabaseModal" class="hidden fixed inset-0 bg-[#120918]/65 backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-fuchsia-950/15">
+      <h2 class="text-base font-bold text-[#0F233C] mb-1">Conectar ao Supabase</h2>
       <p class="text-xs text-slate-500 mb-4">As credenciais ficam salvas localmente neste navegador.</p>
 
       <div class="space-y-3">
@@ -178,17 +237,17 @@
       </div>
 
       <div class="mt-5 flex justify-end gap-2">
-        <button type="button" onclick="closeModal('supabaseModal')" class="px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Cancelar</button>
-        <button type="button" onclick="saveSupabaseConfig()" class="px-4 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg">Conectar e Sincronizar</button>
+        <button type="button" onclick="closeModal('supabaseModal')" class="px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer">Cancelar</button>
+        <button type="button" onclick="saveSupabaseConfig()" class="px-4 py-2 text-xs font-semibold brand-btn-primary text-white rounded-lg cursor-pointer">Conectar e Sincronizar</button>
       </div>
     </div>
   </div>
 
   <!-- Modal Novo Horário Fixo -->
-  <div id="appointmentModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl max-w-md w-full p-5 shadow-xl">
-      <h2 class="text-base font-bold text-slate-900 mb-1">Adicionar Horário / Atendimento</h2>
-      <p id="slotContextHint" class="hidden text-xs font-medium text-teal-700 bg-teal-50 border border-teal-200 rounded px-2.5 py-1.5 mb-3"></p>
+  <div id="appointmentModal" class="hidden fixed inset-0 bg-[#120918]/65 backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-fuchsia-950/15">
+      <h2 class="text-base font-bold text-[#0F233C] mb-1">Adicionar Horário / Atendimento</h2>
+      <p id="slotContextHint" class="hidden text-xs font-medium text-[#5C1856] bg-fuchsia-50 border border-fuchsia-200 rounded-lg px-2.5 py-1.5 mb-3"></p>
 
       <form onsubmit="handleCreateAppointment(event)" class="space-y-3">
         <input type="hidden" id="appIsIndividualSlot" value="0" />
@@ -235,17 +294,17 @@
         </div>
 
         <div class="mt-5 flex justify-end gap-2">
-          <button type="button" onclick="closeModal('appointmentModal')" class="px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Cancelar</button>
-          <button type="submit" id="saveAppBtn" class="px-4 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg">Salvar na Agenda</button>
+          <button type="button" onclick="closeModal('appointmentModal')" class="px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer">Cancelar</button>
+          <button type="submit" id="saveAppBtn" class="px-4 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg cursor-pointer">Salvar na Agenda</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- Modal Novo Bloqueio / Exclusivo -->
-  <div id="blockModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl max-w-md w-full p-5 shadow-xl">
-      <h2 class="text-base font-bold text-slate-900 mb-3">Registrar Bloqueio ou Exclusividade</h2>
+  <div id="blockModal" class="hidden fixed inset-0 bg-[#120918]/65 backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-fuchsia-950/15">
+      <h2 class="text-base font-bold text-[#0F233C] mb-3">Registrar Bloqueio ou Exclusividade</h2>
 
       <form onsubmit="handleCreateBlock(event)" class="space-y-3">
         <div>
@@ -279,8 +338,8 @@
         </div>
 
         <div class="mt-5 flex justify-end gap-2">
-          <button type="button" onclick="closeModal('blockModal')" class="px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Cancelar</button>
-          <button type="submit" class="px-4 py-2 text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white rounded-lg">Salvar Bloqueio</button>
+          <button type="button" onclick="closeModal('blockModal')" class="px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer">Cancelar</button>
+          <button type="submit" class="px-4 py-2 text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white rounded-lg cursor-pointer">Salvar Bloqueio</button>
         </div>
       </form>
     </div>
@@ -303,7 +362,6 @@
       'Liberação Miofascial Sistêmica'
     ];
 
-    // Faixas de 06:00 às 21:00 de 30 em 30 minutos
     const SLOTS = (() => {
       const list = [];
       for (let h = 6; h <= 21; h++) {
@@ -406,7 +464,7 @@
       label.textContent = text;
       dot.className = 'w-2 h-2 rounded-full ' + (
         mode === 'live' ? 'bg-emerald-400 animate-pulse' :
-        mode === 'error' ? 'bg-rose-500' : 'bg-amber-400'
+        mode === 'error' ? 'bg-rose-500' : 'bg-amber-300'
       );
     }
 
@@ -754,126 +812,4 @@
             const sDay = normalizeDay(s.day_of_week);
             const sTime = normalizeTime(s.start_time);
             const sInst = normalizeInstructor(s.professor);
-            const matchInst = filter === 'ALL' || sInst === filter;
-            return sDay === day && sTime === hour && matchInst;
-          });
-
-          const countMarcos = slotApps.filter(a => normalizeInstructor(a.professor || a.instructor || a.professional) === 'Marcos').length;
-          const countRodrigo = slotApps.filter(a => normalizeInstructor(a.professor || a.instructor || a.professional) === 'Rodrigo').length;
-          const overLimit = countMarcos > limit || countRodrigo > limit;
-
-          const blocksHtml = slotBlocks.map(b => {
-            const bInst = normalizeInstructor(b.professor || b.instructor || b.professional || 'Geral');
-            return `
-              <div class="bg-rose-100 border border-rose-300 text-rose-900 rounded px-2 py-1 mb-1">
-                <div class="font-bold text-[11px]">BLOQUEIO • ${bInst}</div>
-                <div class="text-[11px]">${b.reason || b.description || 'Horário reservado'}</div>
-              </div>
-            `;
-          }).join('');
-
-          // Renderiza apenas os slots de Manipulação que ainda estão VAGOS (sem paciente neste slot)
-          const vacantManipHtml = reservedSlots.map(s => {
-            const sInst = normalizeInstructor(s.professor);
-            const isMarcos = sInst === 'Marcos';
-            const tag = isMarcos ? '[M]' : '[R]';
-            const hasPatient = state.appointments.some(a =>
-              normalizeDay(a.day_of_week ?? a.weekday ?? a.day) === day &&
-              normalizeTime(a.start_time ?? a.slot_time ?? a.time) === hour &&
-              normalizeInstructor(a.professor || a.instructor || a.professional) === sInst
-            );
-
-            if (hasPatient) return '';
-
-            const vacantStyle = isMarcos
-              ? 'bg-emerald-50/80 border-dashed border-emerald-400 text-emerald-900'
-              : 'bg-amber-50/80 border-dashed border-amber-400 text-amber-950';
-
-            return `
-              <div class="border rounded px-2 py-1 mb-1 ${vacantStyle}">
-                <div class="flex items-center justify-between gap-1">
-                  <span class="font-semibold text-[11px]">${tag} Manipulação</span>
-                  <button type="button" onclick="openIndividualBooking(${day}, '${hour}', '${sInst}')" class="text-[10px] font-bold underline hover:opacity-80 cursor-pointer">+ Agendar</button>
-                </div>
-              </div>
-            `;
-          }).join('');
-
-          // Renderiza os agendamentos/pacientes com destaque de cor quando ocupam um slot de Manipulação
-          const appsHtml = slotApps.map(a => {
-            const inst = normalizeInstructor(a.professor || a.instructor || a.professional || '');
-            const name = a.student_name || a.client_name || a.name || 'Aluno';
-            const aDay = normalizeDay(a.day_of_week ?? a.weekday ?? a.day);
-            const aTime = normalizeTime(a.start_time ?? a.slot_time ?? a.time);
-
-            const isManipSlotOccupied = state.specialSlots.some(s =>
-              normalizeDay(s.day_of_week) === aDay &&
-              normalizeTime(s.start_time) === aTime &&
-              normalizeInstructor(s.professor) === inst
-            );
-
-            let cardStyle = 'bg-slate-100 text-slate-800 border-slate-300';
-            let tag = '[I]';
-            if (inst === 'Marcos') {
-              cardStyle = isManipSlotOccupied
-                ? 'bg-emerald-200 text-emerald-950 border-emerald-600 ring-1 ring-emerald-500 font-semibold'
-                : 'bg-emerald-100 text-emerald-950 border-emerald-300';
-              tag = '[M]';
-            } else if (inst === 'Rodrigo') {
-              cardStyle = isManipSlotOccupied
-                ? 'bg-amber-200 text-amber-950 border-amber-600 ring-1 ring-amber-500 font-semibold'
-                : 'bg-amber-100 text-amber-950 border-amber-300';
-              tag = '[R]';
-            }
-
-            return `
-              <div class="flex items-center justify-between gap-1 border rounded px-2 py-1 mb-1 ${cardStyle}">
-                <div class="truncate">
-                  <span class="font-bold">${tag}</span>
-                  <span>${name}</span>
-                  ${isManipSlotOccupied ? `<span class="text-[10px] opacity-80">• Manip.</span>` : ''}
-                </div>
-                ${a.id ? `<button type="button" onclick="deleteAppointment('${a.id}')" title="Remover" class="text-[10px] opacity-60 hover:opacity-100 font-bold px-1 cursor-pointer">×</button>` : ''}
-              </div>
-            `;
-          }).join('');
-
-          const capacityAlert = overLimit
-            ? `<div class="text-[10px] font-bold text-rose-600 mt-1">⚠ Acima do limite (${limit}/instrutor)</div>`
-            : '';
-
-          return `
-            <td class="p-2 align-top border-r border-slate-200 last:border-r-0 min-w-[165px] ${slotBlocks.length ? 'bg-rose-50/40' : ''}">
-              ${blocksHtml}
-              ${vacantManipHtml}
-              ${appsHtml}
-              ${capacityAlert}
-            </td>
-          `;
-        }).join('');
-
-        return `
-          <tr class="hover:bg-slate-50/70">
-            <td class="p-2.5 font-bold text-slate-700 bg-slate-50 border-r border-slate-200 align-top">${hour}</td>
-            ${cells}
-          </tr>
-        `;
-      }).join('');
-    }
-
-    window.addEventListener('DOMContentLoaded', () => {
-      populateTimeSelects();
-      renderGrid();
-
-      const savedUrl = localStorage.getItem('personale_sb_url') || '';
-      const savedKey = localStorage.getItem('personale_sb_key') || '';
-      if (savedUrl) document.getElementById('sbUrl').value = savedUrl;
-      if (savedKey) document.getElementById('sbKey').value = savedKey;
-
-      if (savedUrl && savedKey) {
-        initSupabase(savedUrl, savedKey);
-      }
-    });
-  </script>
-</body>
-</html>
+            const
