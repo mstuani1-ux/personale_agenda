@@ -383,7 +383,7 @@
     const DAYS = [1, 2, 3, 4, 5];
     const DAY_NAMES = { 1: 'Segunda', 2: 'Terça', 3: 'Quarta', 4: 'Quinta', 5: 'Sexta' };
 
-    const SLOTS = (() => {
+    const BASE_SLOTS = (() => {
       const list = [];
       for (let h = 6; h <= 21; h++) {
         const hh = String(h).padStart(2, '0');
@@ -418,7 +418,7 @@
       if (!val) return '';
       const clean = String(val).trim();
       const match = clean.match(/^(\d{1,2}):(\d{2})/);
-      if (!match) return clean.slice(0, 5);
+      if (!match) return '';
       return `${String(match[1]).padStart(2, '0')}:${match[2]}`;
     }
 
@@ -427,23 +427,53 @@
       return norm === 'nao_vem' || norm === 'não vem' || norm === 'absent';
     }
 
-    function populateTimeSelects() {
-      ['appTime', 'blockTime', 'slotTime'].forEach(id => {
+    function getAllAvailableTimes(extraTime = '') {
+      const set = new Set(BASE_SLOTS);
+      state.appointments.forEach(a => {
+        const t = normalizeTime(a.start_time ?? a.slot_time ?? a.time);
+        if (t) set.add(t);
+      });
+      state.blocks.forEach(b => {
+        const t = normalizeTime(b.start_time ?? b.slot_time ?? b.time);
+        if (t) set.add(t);
+      });
+      state.specialSlots.forEach(s => {
+        const t = normalizeTime(s.start_time);
+        if (t) set.add(t);
+      });
+      const normExtra = normalizeTime(extraTime);
+      if (normExtra) set.add(normExtra);
+      return Array.from(set).sort();
+    }
+
+    function populateTimeSelects(selectedAppTime = '') {
+      const allTimes = getAllAvailableTimes(selectedAppTime);
+      const allOptionsHtml = allTimes.map(h => `<option value="${h}">${h}</option>`).join('');
+
+      const appTimeEl = document.getElementById('appTime');
+      if (appTimeEl) {
+        appTimeEl.innerHTML = allOptionsHtml;
+      }
+
+      ['blockTime', 'slotTime'].forEach(id => {
         const el = document.getElementById(id);
         if (el) {
-          el.innerHTML = SLOTS.map(h => `<option value="${h}">${h}</option>`).join('');
+          const prev = el.value;
+          el.innerHTML = BASE_SLOTS.map(h => `<option value="${h}">${h}</option>`).join('');
+          if (prev && BASE_SLOTS.includes(prev)) el.value = prev;
         }
       });
     }
 
     function resetAppointmentModalContext() {
+      populateTimeSelects();
       document.getElementById('appEditId').value = '';
       document.getElementById('appIsIndividualSlot').value = '0';
       document.getElementById('appClient').value = '';
       document.getElementById('appInstructor').value = 'Marcos';
       document.getElementById('appService').value = 'Musculação Terapêutica';
       document.getElementById('appDay').value = '1';
-      document.getElementById('appTime').value = SLOTS[0] || '06:00';
+      document.getElementById('appTime').value = BASE_SLOTS[0] || '06:00';
       document.getElementById('appStatus').value = 'confirmado';
 
       document.getElementById('appointmentModalTitle').textContent = 'Adicionar Horário / Atendimento';
@@ -465,8 +495,6 @@
       const app = state.appointments.find(a => String(a.id) === String(id));
       if (!app) return;
 
-      resetAppointmentModalContext();
-
       const inst = normalizeInstructor(app.professor || app.instructor || app.professional);
       const day = normalizeDay(app.day_of_week ?? app.weekday ?? app.day) || 1;
       const time = normalizeTime(app.start_time ?? app.slot_time ?? app.time) || '06:00';
@@ -474,7 +502,10 @@
       const service = app.service_type || 'Musculação Terapêutica';
       const status = isAbsentStatus(app.status) ? 'nao_vem' : 'confirmado';
 
+      populateTimeSelects(time);
+
       document.getElementById('appEditId').value = String(app.id);
+      document.getElementById('appIsIndividualSlot').value = '0';
       document.getElementById('appClient').value = name;
       document.getElementById('appInstructor').value = inst;
       document.getElementById('appService').value = service;
@@ -508,14 +539,16 @@
 
     function openIndividualBooking(day, hour, instructor) {
       resetAppointmentModalContext();
+      const normHour = normalizeTime(hour) || '06:00';
+      populateTimeSelects(normHour);
       document.getElementById('appDay').value = String(day);
-      document.getElementById('appTime').value = hour;
+      document.getElementById('appTime').value = normHour;
       document.getElementById('appInstructor').value = instructor;
       document.getElementById('appService').value = 'Avaliação Postural';
       document.getElementById('appIsIndividualSlot').value = '1';
 
       const hint = document.getElementById('slotContextHint');
-      hint.textContent = `Manipulação • ${DAY_NAMES[day]} às ${hour} • ${instructor} (máx. 1 paciente)`;
+      hint.textContent = `Manipulação • ${DAY_NAMES[day]} às ${normHour} • ${instructor} (máx. 1 paciente)`;
       hint.classList.remove('hidden');
 
       openModal('appointmentModal');
@@ -612,6 +645,7 @@
           document.getElementById('blockCount').textContent = state.blocks.length;
           document.getElementById('exceptionCount').textContent = state.exceptions.length;
 
+          populateTimeSelects(document.getElementById('appTime')?.value || '');
           renderGrid();
           renderSpecialSlotsManager();
         }
@@ -726,7 +760,7 @@
       }
 
       const day_of_week = Number(document.getElementById('slotDay').value);
-      const start_time = normalizeTime(document.getElementById('slotTime').value);
+      const start_time = normalizeTime(document.getElementById('slotTime').value) || '06:00';
       const professor = normalizeInstructor(document.getElementById('slotInstructor').value);
 
       const duplicate = state.specialSlots.some(s =>
@@ -788,8 +822,9 @@
       const student_name = document.getElementById('appClient').value.trim();
       const professor = normalizeInstructor(document.getElementById('appInstructor').value);
       const service_type = document.getElementById('appService').value;
-      const day_of_week = Number(document.getElementById('appDay').value);
-      const start_time = normalizeTime(document.getElementById('appTime').value);
+      const day_of_week = Number(document.getElementById('appDay').value) || 1;
+      const rawTime = document.getElementById('appTime').value;
+      const start_time = normalizeTime(rawTime) || getAllAvailableTimes()[0] || '06:00';
       const status = document.getElementById('appStatus').value || 'confirmado';
       const isIndividual = document.getElementById('appIsIndividualSlot').value === '1';
 
@@ -872,8 +907,8 @@
 
       const reason = document.getElementById('blockReason').value.trim();
       const professor = normalizeInstructor(document.getElementById('blockInstructor').value);
-      const day_of_week = Number(document.getElementById('blockDay').value);
-      const start_time = normalizeTime(document.getElementById('blockTime').value);
+      const day_of_week = Number(document.getElementById('blockDay').value) || 1;
+      const start_time = normalizeTime(document.getElementById('blockTime').value) || '06:00';
 
       const { error } = await supabaseClient.from('schedule_blocks').insert([{
         reason,
@@ -909,7 +944,7 @@
       const filter = document.getElementById('instructorFilter').value;
       const limit = Number(document.getElementById('capacityLimit').value);
 
-      const activeTimes = new Set(SLOTS.filter(t => t.endsWith(':00')));
+      const activeTimes = new Set(BASE_SLOTS.filter(t => t.endsWith(':00')));
       state.appointments.forEach(a => {
         const t = normalizeTime(a.start_time ?? a.slot_time ?? a.time);
         if (t) activeTimes.add(t);
