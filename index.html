@@ -42,12 +42,54 @@
     .brand-btn-primary:hover {
       background: linear-gradient(135deg, #62195B 0%, #9E2D80 100%);
     }
+
+    /* Travamento bidimensional da grade (Dias no topo + Hora na esquerda) */
+    .schedule-viewport {
+      max-height: calc(100vh - 155px);
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    @media (max-width: 768px) {
+      .schedule-viewport {
+        max-height: calc(100vh - 210px);
+      }
+    }
+
+    .sticky-corner {
+      position: sticky;
+      top: 0;
+      left: 0;
+      z-index: 30;
+      background-color: #161533;
+      box-shadow: 2px 2px 6px rgba(15, 23, 42, 0.25);
+    }
+
+    .sticky-day-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background-color: #161533;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+    }
+
+    .sticky-time-col {
+      position: sticky;
+      left: 0;
+      z-index: 10;
+      background-color: #FAF7FD;
+      box-shadow: 2px 0 6px -2px rgba(75, 18, 70, 0.16);
+    }
+
+    tr:hover .sticky-time-col {
+      background-color: #F3EBF9;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
   <!-- Barra Superior Temática -->
-  <header class="brand-header text-white shadow-lg sticky top-0 z-30 border-b border-white/10">
+  <header class="brand-header text-white shadow-lg sticky top-0 z-40 border-b border-white/10">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-11 h-11 rounded-2xl bg-white/10 backdrop-blur-sm border border-fuchsia-300/30 flex items-center justify-center shrink-0 shadow-inner">
@@ -102,7 +144,7 @@
 
   <!-- Barra de Filtros, Legenda e Resumo -->
   <section class="bg-white/95 backdrop-blur-sm border-b border-fuchsia-950/10">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-3">
         <label for="instructorFilter" class="text-xs font-bold text-[#4B1246]">Instrutor:</label>
         <select id="instructorFilter" onchange="renderGrid()" class="text-sm border border-fuchsia-950/20 rounded-xl px-3 py-1.5 bg-white text-[#0F233C] font-medium focus:outline-none focus:ring-2 focus:ring-[#76206E]/30">
@@ -154,21 +196,21 @@
     </div>
   </div>
 
-  <!-- Grade Semanal -->
-  <main class="max-w-7xl mx-auto w-full px-4 py-4 flex-1">
-    <div class="bg-white rounded-2xl brand-card-shadow border border-fuchsia-950/10 overflow-x-auto">
-      <table class="w-full border-collapse min-w-[920px]">
+  <!-- Grade Semanal com Cabeçalho e Coluna de Hora Fixos -->
+  <main class="max-w-7xl mx-auto w-full px-4 py-3 flex-1">
+    <div class="bg-white rounded-2xl brand-card-shadow border border-fuchsia-950/10 schedule-viewport">
+      <table class="w-full border-separate border-spacing-0 min-w-[920px]">
         <thead>
-          <tr class="bg-[#161533] text-white text-xs uppercase tracking-wider">
-            <th class="p-3.5 text-left w-20 border-r border-white/10 text-fuchsia-200">Hora</th>
-            <th class="p-3.5 text-left border-r border-white/10">Segunda</th>
-            <th class="p-3.5 text-left border-r border-white/10">Terça</th>
-            <th class="p-3.5 text-left border-r border-white/10">Quarta</th>
-            <th class="p-3.5 text-left border-r border-white/10">Quinta</th>
-            <th class="p-3.5 text-left">Sexta</th>
+          <tr class="text-white text-xs uppercase tracking-wider">
+            <th class="sticky-corner p-3.5 text-left w-20 min-w-[76px] border-r border-b border-white/15 text-fuchsia-200">Hora</th>
+            <th class="sticky-day-header p-3.5 text-left border-r border-b border-white/10">Segunda</th>
+            <th class="sticky-day-header p-3.5 text-left border-r border-b border-white/10">Terça</th>
+            <th class="sticky-day-header p-3.5 text-left border-r border-b border-white/10">Quarta</th>
+            <th class="sticky-day-header p-3.5 text-left border-r border-b border-white/10">Quinta</th>
+            <th class="sticky-day-header p-3.5 text-left border-b border-white/10">Sexta</th>
           </tr>
         </thead>
-        <tbody id="scheduleBody" class="divide-y divide-fuchsia-950/10 text-xs">
+        <tbody id="scheduleBody" class="text-xs">
           <!-- Preenchido via JavaScript -->
         </tbody>
       </table>
@@ -961,7 +1003,8 @@
       const orderedTimes = Array.from(activeTimes).sort();
 
       body.innerHTML = orderedTimes.map(hour => {
-        const cells = DAYS.map(day => {
+        const cells = DAYS.map((day, idx) => {
+          const isLastDay = idx === DAYS.length - 1;
           const slotBlocks = state.blocks.filter(b => {
             const bDay = normalizeDay(b.day_of_week ?? b.weekday ?? b.day);
             const bTime = normalizeTime(b.start_time ?? b.slot_time ?? b.time);
@@ -1078,7 +1121,7 @@
             : '';
 
           return `
-            <td class="p-2 align-top border-r border-fuchsia-950/10 last:border-r-0 min-w-[165px] ${slotBlocks.length ? 'bg-rose-50/40' : ''}">
+            <td class="p-2 align-top border-b border-fuchsia-950/10 ${isLastDay ? '' : 'border-r'} min-w-[170px] ${slotBlocks.length ? 'bg-rose-50/40' : ''}">
               ${blocksHtml}
               ${vacantManipHtml}
               ${appsHtml}
@@ -1089,7 +1132,7 @@
 
         return `
           <tr class="hover:bg-[#FAF6FD]">
-            <td class="p-2.5 font-bold text-[#4B1246] bg-[#FAF7FD] border-r border-fuchsia-950/10 align-top">${hour}</td>
+            <td class="sticky-time-col p-2.5 font-bold text-[#4B1246] border-r border-b border-fuchsia-950/15 align-top">${hour}</td>
             ${cells}
           </tr>
         `;
